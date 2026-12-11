@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+<title>Анімована Сонячна система</title>
+<meta name="claude:search" content="Анімована модель Сонячної системи на JavaScript. Планети обертаються навколо Сонця, кнопки керують паузою, швидкістю, напрямком і слідами. Навчальна сторінка на canvas.">
+<style>
+  :root { --bg:#0b1026; --fg:#eef1ff; --panel:#1a2148; --accent:#ffc94d; color-scheme:dark; }
+  body { background:var(--bg); color:var(--fg); font-family:system-ui,sans-serif; text-align:center; padding-inline:16px; padding-block:16px; }
+  h1 { font-size:1.5rem; }
+  canvas { width:100%; max-width:600px; aspect-ratio:1; }
+  .controls { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
+  button { background:var(--panel); color:var(--fg); border:1px solid var(--accent); border-radius:6px; padding:10px 16px; font:inherit; cursor:pointer; }
+  button:hover { background:var(--accent); color:var(--bg); }
+</style>
+
+<h1>Сонячна система</h1>
+<canvas id="space" width="600" height="600"></canvas>
+<div class="controls">
+  <button id="toggle">Пауза</button>
+  <button id="faster">Швидше</button>
+  <button id="slower">Повільніше</button>
+  <button id="reverse">Змінити напрямок</button>
+  <button id="trail">Увімкнути сліди</button>
+  <button id="reset">Скинути</button>
+</div>
+<p id="info"></p>
+
+<script>
+const canvas = document.getElementById("space");
+const ctx = canvas.getContext("2d");
+
+// Масив об'єктів: кожна планета має орбіту, розмір, колір, швидкість і кут
+const planets = [
+  { name: "Меркурій", orbit: 55,  size: 5,  color: "#b8b2a8", speed: 0.040, angle: 0 },
+  { name: "Венера",   orbit: 90,  size: 9,  color: "#e8b96a", speed: 0.028, angle: 1 },
+  { name: "Земля",    orbit: 135, size: 10, color: "#4d9bff", speed: 0.020, angle: 2 },
+  { name: "Марс",     orbit: 180, size: 8,  color: "#ff6b4a", speed: 0.016, angle: 3 },
+  { name: "Юпітер",   orbit: 250, size: 20, color: "#d9a679", speed: 0.009, angle: 4 }
+];
+
+let running = true;   // чи рухається анімація
+let speed = 1;        // множник швидкості
+let direction = 1;    // 1 або -1
+let trail = false;    // чи залишати сліди
+
+function drawCircle(x, y, radius, color) {
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+function draw() {
+  // Напівпрозора заливка залишає «хвіст» за планетами
+  ctx.fillStyle = trail ? "rgba(11, 16, 38, 0.08)" : "#0b1026";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+  drawCircle(cx, cy, 28, "#ffc94d"); // Сонце
+
+  planets.forEach(function (planet) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, planet.orbit, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+    ctx.stroke();
+
+    const x = cx + planet.orbit * Math.cos(planet.angle);
+    const y = cy + planet.orbit * Math.sin(planet.angle);
+    drawCircle(x, y, planet.size, planet.color);
+
+    ctx.fillStyle = "#eef1ff";
+    ctx.font = "13px sans-serif";
+    ctx.fillText(planet.name, x + planet.size + 3, y);
+  });
+}
+
+function animate() {
+  if (running) {
+    planets.forEach(planet => planet.angle += planet.speed * speed * direction);
+  }
+  draw();
+  requestAnimationFrame(animate); // наступний кадр
+}
+
+function updateInfo() {
+  document.getElementById("info").textContent =
+    `Швидкість: ×${speed} · Стан: ${running ? "рух" : "пауза"}`;
+}
+
+document.getElementById("toggle").addEventListener("click", function () {
+  running = !running;
+  this.textContent = running ? "Пауза" : "Старт";
+  updateInfo();
+});
+document.getElementById("faster").addEventListener("click", () => {
+  speed = Math.min(speed * 2, 8);
+  updateInfo();
+});
+document.getElementById("slower").addEventListener("click", () => {
+  speed = Math.max(speed / 2, 0.25);
+  updateInfo();
+});
+document.getElementById("reverse").addEventListener("click", () => direction *= -1);
+document.getElementById("trail").addEventListener("click", function () {
+  trail = !trail;
+  this.textContent = trail ? "Вимкнути сліди" : "Увімкнути сліди";
+});
+document.getElementById("reset").addEventListener("click", () => {
+  speed = 1;
+  direction = 1;
+  trail = false;
+  running = true;
+  planets.forEach((planet, i) => planet.angle = i);
+  document.getElementById("toggle").textContent = "Пауза";
+  document.getElementById("trail").textContent = "Увімкнути сліди";
+  updateInfo();
+});
+
+updateInfo();
+animate();
+</script>
+</body>
+</html>
